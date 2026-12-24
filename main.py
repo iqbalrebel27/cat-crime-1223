@@ -1,18 +1,20 @@
 #!/usr/bin/env python3
-"""The Leaf Did It - wordless cat crime scene, original procedural art, stdlib only.
+"""The Goldfish Saw Everything - wordless cat crime scene, original procedural art.
 
-A grey tabby sits proudly beside an overturned terracotta flowerpot.
-No caption, no lettering, no speech bubbles: the evidence does the talking.
-Round-2 revision: soft shading and window light, a pot that reads as a pot
-(rolled rim collar, strong taper, saucer, drainage hole), soil broken into
-scattered clumps instead of one dark blob, and the sprawled plant moved
-clear of the muddy paw so the pawprint trail stays readable.
+A night-time crime scene under a hanging lamp: an orange tabby is caught
+mid-tiptoe escaping with the whole stolen plant (root ball and all) hugged
+to its chest, head turned back in guilt. The evidence is enormous and in
+the foreground - a toppled terracotta pot, a chalk outline, a blank
+evidence cone, muddy pawprints leading to its one grounded toe. The only
+witness, a goldfish in its bowl, stares. No text anywhere: no letters,
+no numbers, no bubbles, no labels.
+Stdlib only; renders entry.png at 1024x1024.
 """
 import math, os, random, struct, zlib
 
 W = H = 1024
 buf = bytearray(W * H * 3)
-rng = random.Random(20261223)
+rng = random.Random(20261224)
 
 def clamp(v): return 0 if v < 0 else 255 if v > 255 else int(v)
 
@@ -80,7 +82,6 @@ def rrect(cx, cy, w, h, r, c, a=1.0, rot=0.0):
             blend(x, y, c, a * smooth(d))
 
 def glow(cx, cy, r, c, a):
-    """Soft radial light/shadow built from stacked translucent ellipses."""
     for i in range(6, 0, -1):
         ellipse(cx, cy, r*i/6, r*0.8*i/6, c, a/6)
 
@@ -90,307 +91,331 @@ def speckles(cx, cy, rx, ry, n, colors, rmin=2, rmax=5, a=0.85):
         x = cx + math.cos(ang)*rx*rad; y = cy + math.sin(ang)*ry*rad
         circle(x, y, rng.uniform(rmin, rmax), rng.choice(colors), a)
 
-# ---------- palette ----------
-WALL_L=(248,230,194); WALL_D=(224,188,140)
-WOOD=(164,110,66); WOOD_D=(122,76,44); WOOD_L=(196,138,88)
-GREY=(142,148,158); GREY_D=(102,108,120); GREY_L=(182,188,198); GREY_XL=(208,213,222)
-CREAM=(255,247,232); PINK=(244,158,158); DARK=(44,40,44)
-TERRA=(198,98,60); TERRA_D=(154,64,38); TERRA_L=(232,142,94); TERRA_XL=(248,182,138)
-SOIL=(104,72,42); SOIL_L=(142,102,62); SOIL_D=(70,46,26); SOIL_XL=(172,132,88)
-LEAF=(72,154,82); LEAF_D=(44,114,58); LEAF_L=(124,200,112)
+# ---------- palette: deep teal night vs warm orange suspect ----------
+WALL_T=(16,54,68); WALL_B=(10,36,50)
+FLOOR_T=(74,52,38); FLOOR_B=(44,30,22)
+ORANGE=(238,142,58); ORANGE_D=(198,100,36); ORANGE_L=(252,180,102); ORANGE_XL=(255,212,152)
+CREAM=(255,244,224); PINK=(244,150,150); DARK=(38,28,26)
+TERRA=(204,100,58); TERRA_D=(152,62,36); TERRA_L=(238,146,94); TERRA_XL=(252,188,140)
+SOIL=(102,70,40); SOIL_L=(144,104,62); SOIL_D=(66,42,24); SOIL_XL=(176,136,90)
+LEAF=(64,168,84); LEAF_D=(36,116,56); LEAF_L=(132,214,118)
+WARM=(255,226,160)
 
-# ---------- background: warm wall with window light ----------
-for y in range(H):
-    t = y / H
-    c = tuple(clamp(WALL_L[i]*(1-t) + WALL_D[i]*t) for i in range(3))
+# ---------- room: dark teal wall, dark wood floor ----------
+for y in range(726):
+    t = y / 726
+    c = tuple(clamp(WALL_T[i]*(1-t) + WALL_B[i]*t) for i in range(3))
     buf[y*W*3:(y+1)*W*3] = bytes(c) * W
-glow(850, 180, 420, (255,250,224), 0.55)          # daylight pooling by the window
-glow(120, 900, 380, (150,104,64), 0.30)           # gentle falloff, far corner
-
-# window, upper right: sky gradient, sun, clouds, curtains (shapes only)
-rrect(846, 204, 272, 308, 16, (120,80,48), 0.35)  # frame shadow
-rrect(838, 196, 268, 300, 16, (140,96,60))
-for i in range(24):                                # sky, lighter toward the sun
-    t = i / 23
-    c = tuple(clamp((168,214,236)[j]*(1-t) + (222,242,248)[j]*t) for j in range(3))
-    rrect(838, 330 - i*11, 240, 16, 6, c)
-glow(902, 126, 110, (255,236,160), 0.8)
-circle(902, 126, 38, (255,224,110))
-ellipse(788, 152, 60, 24, (255,255,255), 0.92)
-ellipse(884, 252, 72, 27, (255,255,255), 0.85)
-ellipse(770, 262, 44, 18, (255,255,255), 0.7)
-segment(838, 62, 838, 332, 14, (140,96,60))
-segment(720, 196, 956, 196, 14, (140,96,60))
-rrect(838, 360, 304, 26, 10, (158,110,68))         # sill
-rrect(838, 352, 304, 8, 4, (190,140,92))           # sill top light
-segment(688, 44, 988, 44, 9, (110,72,44))          # curtain rod
-circle(684, 44, 13, (110,72,44)); circle(992, 44, 13, (110,72,44))
-for sgn, cx0 in ((-1, 716), (1, 960)):             # draped curtains
-    polygon([(cx0-34,52),(cx0+34,52),(cx0+26,290),(cx0+8,362),(cx0-16,362),(cx0-28,290)],
-            (192,98,80))
-    for k in (-18, -4, 10):
-        curve([(cx0+k,60),(cx0+k+sgn*4,200),(cx0+k-2,352)], 6, (158,72,58), 0.55)
-    curve([(cx0-30,120),(cx0,150),(cx0+28,120)], 7, (214,124,102), 0.6)
-
-# framed leaf print, upper-left: bigger, matted, with a soft shadow
-rrect(140, 226, 188, 228, 12, (120,80,48), 0.30)
-rrect(130, 216, 188, 228, 12, (140,96,60))
-rrect(130, 216, 164, 204, 8, (252,246,230))
-rrect(130, 216, 138, 178, 6, (244,234,208))
-curve([(130,292),(126,222),(134,148)], 8, LEAF_D)
-for (lx,ly,lr,s) in [(102,176,-0.85,1.15),(160,164,0.85,1.15),(100,224,-0.75,1.0),
-                      (162,212,0.75,1.0),(104,266,-0.65,0.85),(158,256,0.65,0.85)]:
-    ellipse(lx,ly,17*s,34*s,LEAF,1.0,lr)
-    ellipse(lx,ly,11*s,23*s,LEAF_L,0.6,lr)
-
-# baseboard
-for y in range(694, 726):
-    t = (y-694)/32
-    c = tuple(clamp((240,216,176)[i]*(1-t) + (206,172,126)[i]*t) for i in range(3))
-    buf[y*W*3:(y+1)*W*3] = bytes(c) * W
-segment(0,694,W,694,5,(196,156,108),0.9)
-segment(0,726,W,726,6,WOOD_D,0.85)
-
-# ---------- floor: planks with grain and perspective seams ----------
 for y in range(726, H):
     t = (y-726)/(H-726)
-    c = tuple(clamp(WOOD_L[i]*(1-t) + WOOD_D[i]*t) for i in range(3))
+    c = tuple(clamp(FLOOR_T[i]*(1-t) + FLOOR_B[i]*t) for i in range(3))
     buf[y*W*3:(y+1)*W*3] = bytes(c) * W
-for yy in (800, 878, 950):
-    segment(0,yy,W,yy,4,WOOD_D,0.35)
-    segment(0,yy+5,W,yy+5,3,WOOD_L,0.30)
-for (x1,x2) in [(180,120),(470,440),(760,790)]:    # plank end seams, splayed
-    segment(x1,726,x2,1024,4,WOOD_D,0.28)
-for (gx,gy,gl) in [(80,766,210),(700,840,190),(150,922,250),(560,982,220)]:
-    curve([(gx,gy),(gx+gl*0.5,gy+6),(gx+gl,gy)], 3, WOOD_D, 0.28)
+segment(0,726,W,726,7,(8,26,36),0.9)
+for yy in (806, 884, 956):
+    segment(0,yy,W,yy,4,(30,20,14),0.4)
+    segment(0,yy+5,W,yy+5,3,(110,80,54),0.25)
+for (x1,x2) in [(200,140),(560,540),(850,880)]:
+    segment(x1,726,x2,1024,4,(30,20,14),0.3)
+# faint wall panels
+for px in (120, 420, 720):
+    rrect(px+90, 400, 240, 520, 10, (24,68,84), 0.35)
+    rrect(px+90, 400, 216, 496, 10, (14,46,60), 0.35)
 
-# light shaft from the window, falling across wall and floor
-polygon([(724,352),(952,352),(806,1024),(470,1024)], (255,244,206), 0.08)
-polygon([(790,352),(900,352),(770,1024),(610,1024)], (255,244,206), 0.06)
+# crooked picture frame, knocked askew by the crime (upper left)
+rrect(152, 322, 196, 240, 12, (6,20,28), 0.55, -0.14)
+rrect(144, 312, 196, 240, 12, (146,98,58), 1.0, -0.14)
+rrect(144, 312, 168, 212, 8, (240,228,198), 1.0, -0.14)
+rrect(144, 312, 142, 186, 6, (216,200,164), 1.0, -0.14)
+curve([(128,392),(140,312),(158,238)], 8, LEAF_D)
+for (lx,ly,lr) in [(112,272,-0.8),(172,258,0.8),(110,322,-0.7),(174,308,0.7),(118,366,-0.6)]:
+    ellipse(lx,ly,16,32,LEAF,1.0,lr)
+    ellipse(lx,ly,10,21,LEAF_L,0.6,lr)
 
-# rug under the suspect: woven rings with a soft edge
-glow(384, 924, 350, (90,52,30), 0.35)
-ellipse(384, 918, 332, 76, (172,80,68), 0.95)
-ellipse(384, 918, 292, 62, (202,116,92), 0.95)
-ellipse(384, 918, 244, 48, (230,172,128), 0.95)
-ellipse(384, 918, 196, 36, (240,198,156), 0.9)
-speckles(384, 918, 300, 60, 130, [(190,100,80),(220,150,110)], 1.5, 3, 0.35)
+# hanging lamp + interrogation spotlight cone
+polygon([(252,96),(322,96),(760,1024),(40,1024)], WARM, 0.10)
+polygon([(268,96),(306,96),(620,1024),(180,1024)], WARM, 0.08)
+ellipse(420, 918, 400, 104, WARM, 0.16)            # pool of light on the floor
+ellipse(420, 918, 300, 76, WARM, 0.12)
+segment(287,0,287,58,7,(10,24,32))
+polygon([(287,34),(210,124),(364,124)], (20,84,96))
+polygon([(287,34),(210,124),(287,124)], (30,112,126), 0.8)
+ellipse(287,124,52,10,(255,214,130))
+glow(287,130,80,WARM,0.85)
+circle(287,130,22,(255,240,196))
 
-# ---------- soil spill: scattered clumps, floor still showing through ----------
-glow(720, 912, 310, (66,42,22), 0.34)              # damp shadow under the spill
-for _ in range(130):                               # main fan of clumps
-    t = rng.random() ** 0.7
-    x = 700 + rng.gauss(0, 165) + t*50
-    y = 872 + rng.gauss(0, 36) + t*78
-    r = rng.uniform(10, 34) * (1.15 - 0.45*t)
-    ellipse(x, y, r, r*0.55, rng.choice([SOIL, SOIL, SOIL_L, SOIL_D]), 0.96)
-    ellipse(x-r*0.25, y-r*0.22, r*0.55, r*0.3, SOIL_L, 0.55)
-for _ in range(46):                                # stray crumbs reaching out
-    x = rng.uniform(430, 1000); y = rng.uniform(852, 1002)
-    if (x-384)**2/300**2 + (y-918)**2/70**2 < 0.55: continue  # keep the rug cleaner
+# rug under the escape route
+ellipse(620, 922, 330, 72, (128,52,54), 0.9)
+ellipse(620, 922, 288, 58, (158,74,66), 0.9)
+ellipse(620, 922, 240, 44, (186,104,82), 0.9)
+speckles(620, 922, 280, 54, 110, [(140,64,60),(200,124,96)], 1.5, 3, 0.35)
+
+# ---------- soil spill: big fan of clumps in the foreground ----------
+glow(440, 940, 280, (30,20,12), 0.4)
+for _ in range(150):
+    x = 430 + rng.gauss(0, 150); y = 928 + rng.gauss(0, 34)
+    r = rng.uniform(9, 30)
+    ellipse(x, y, r, r*0.52, rng.choice([SOIL, SOIL, SOIL_L, SOIL_D]), 0.96)
+    ellipse(x-r*0.25, y-r*0.2, r*0.55, r*0.28, SOIL_L, 0.5)
+for _ in range(50):
+    x = rng.uniform(240, 820); y = rng.uniform(862, 1006)
     r = rng.uniform(3, 10)
     ellipse(x, y, r, r*0.55, rng.choice([SOIL, SOIL_L, SOIL_D]), 0.95)
-speckles(730, 920, 260, 62, 90, [(246,240,224),(232,222,200)], 1.5, 3.5, 0.9)  # perlite
-speckles(730, 920, 250, 58, 50, [SOIL_XL, SOIL_L], 2, 5, 0.8)
+speckles(440, 936, 230, 50, 90, [(246,240,224),(232,222,200)], 1.5, 3.5, 0.9)
+speckles(440, 936, 220, 46, 50, [SOIL_XL, SOIL_L], 2, 5, 0.8)
 
 def pawprint(cx, cy, s, rot, a=0.95):
-    ellipse(cx, cy, 18*s, 14*s, SOIL_D, a, rot)
-    for (ox,oy) in [(-21,-15),(-7,-21),(7,-21),(21,-15)]:
+    ellipse(cx, cy, 19*s, 15*s, (52,32,18), a, rot)
+    for (ox,oy) in [(-22,-16),(-7,-23),(7,-23),(22,-16)]:
         ca,sa = math.cos(rot), math.sin(rot)
-        ellipse(cx+ox*s*ca-oy*s*sa, cy+ox*s*sa+oy*s*ca, 7*s, 9*s, SOIL_D, a, rot)
-# (the pawprint trail is drawn in the foreground layer, after the tail)
+        ellipse(cx+ox*s*ca-oy*s*sa, cy+ox*s*sa+oy*s*ca, 7.5*s, 9.5*s, (52,32,18), a, rot)
+# (muddy trail + chalk outline are drawn in the foreground, over the spill)
 
-# ---------- cat shadow + tail curled around the front ----------
-glow(384, 912, 290, (64,40,20), 0.5)
-curve([(604,838),(682,894),(600,940),(448,948),(318,928)], 62, GREY)
-curve([(604,826),(676,880),(596,926),(452,934)], 30, GREY_L, 0.5)
-for (tx,ty) in [(650,876),(582,926),(482,944)]:
-    segment(tx,ty-26,tx-8,ty+26,16,GREY_D,0.8)
-ellipse(302,924,46,31,CREAM)
-ellipse(296,934,32,18,SOIL_L,0.6)                  # soil-dusted tail tip
-speckles(300, 930, 34, 18, 16, [SOIL, SOIL_D], 2, 4.5, 0.8)
+# chalk outline around the spill, dashed (pot drawn later covers its left arc)
+for k in range(52):
+    if k % 2: continue
+    a1 = k/52*6.283; a2 = (k+0.72)/52*6.283
+    segment(470+248*math.cos(a1), 940+60*math.sin(a1),
+            470+248*math.cos(a2), 940+60*math.sin(a2), 7, (242,246,240), 0.85)
 
-# ---------- body: seated, chest out, shaded fur, rim light from window ----------
-ellipse(384, 742, 238, 210, GREY)
-ellipse(384, 656, 188, 216, GREY)
-ellipse(300, 700, 130, 190, GREY_D, 0.20, 0.15)    # shadow side, away from window
-ellipse(478, 680, 110, 180, GREY_L, 0.28, -0.12)   # lit side
-ellipse(384, 800, 200, 130, GREY_D, 0.18)          # belly shade
-polygon([(318,566),(450,566),(462,700),(438,758),(412,730),(384,762),
-         (356,730),(330,758),(306,700)], CREAM)    # chest fluff, zigzag hem
-ellipse(384, 640, 96, 110, CREAM, 0.85)
-ellipse(384, 590, 70, 60, (255,252,242), 0.8)
-for (sx,sy,rot) in [(222,700,0.5),(212,766,0.4),(546,700,-0.5),(556,766,-0.4)]:
-    segment(sx-34*math.cos(rot), sy-34*math.sin(rot),
-            sx+34*math.cos(rot), sy+34*math.sin(rot), 15, GREY_D, 0.65)
-curve([(560,600),(592,720),(578,848)], 13, GREY_XL, 0.55)   # rim light
-segment(338, 708, 334, 872, 66, GREY)              # front legs, prim and parallel
-segment(442, 708, 446, 872, 66, GREY)
-segment(322, 712, 320, 868, 26, GREY_D, 0.45)
-segment(458, 712, 460, 868, 26, GREY_L, 0.55)
-ellipse(332, 890, 54, 35, CREAM)                   # left paw: spotless
-ellipse(448, 890, 54, 35, SOIL)                    # right paw: CAUGHT, muddy
-ellipse(448, 881, 42, 25, SOIL_L, 0.8)
-speckles(448, 888, 44, 26, 26, [SOIL_D, SOIL_XL, (246,240,224)], 2, 5, 0.9)
-for tx in (314, 332, 350):
-    segment(tx, 868, tx, 890, 5, GREY_D, 0.65)
-for tx in (430, 448, 466):
-    segment(tx, 868, tx, 890, 5, SOIL_D, 0.75)
-ellipse(188, 890, 64, 37, GREY); ellipse(580, 890, 64, 37, GREY)
-ellipse(178, 896, 42, 25, CREAM); ellipse(590, 896, 42, 25, CREAM)
-speckles(384, 700, 90, 130, 14, [SOIL_L, SOIL], 1.5, 3.5, 0.55)  # flecks on the chest
+# ---------- the witness: goldfish bowl on a stand, far right ----------
+glow(915, 600, 124, (120,200,220), 0.30)
+segment(869,712,855,918,16,(52,36,26))
+segment(961,712,975,918,16,(52,36,26))
+segment(861,820,969,820,12,(52,36,26),0.9)
+rrect(915, 704, 200, 26, 10, (84,56,38))
+rrect(915, 694, 200, 10, 5, (120,84,54))
+circle(915, 600, 106, (150,214,232), 0.32)          # glass
+ellipse(915, 614, 98, 90, (86,176,206), 0.5)        # water
+ellipse(915, 548, 90, 26, (170,228,244), 0.55)      # water surface
+# goldfish, head clear of the suspect, staring left, fin pointing at it
+polygon([(963,600),(1009,562),(1003,600),(1009,638)], (252,166,44))   # tail
+ellipse(919, 602, 58, 40, (255,178,52))
+ellipse(919, 588, 50, 27, (255,204,92), 0.8)
+ellipse(901, 618, 37, 21, (244,140,40), 0.7)
+polygon([(913,568),(939,536),(951,572)], (252,166,44))              # top fin
+curve([(889,628),(866,652),(852,650)], 14, (252,166,44))            # pointing fin
+circle(881, 590, 19, (255,255,255))                                  # huge witness eye
+circle(873, 590, 10, DARK)
+circle(870, 585, 4, (255,255,255))
+circle(863, 616, 9, (196,104,28))                                    # shocked O mouth
+circle(863, 616, 5, (120,56,16))
+for (bx,by,br) in [(869,544,7),(855,566,5),(973,536,6),(983,562,4)]:
+    circle(bx, by, br, (220,246,252), 0.65)
+ellipse(915, 506, 64, 14, (200,238,248), 0.75)       # bowl rim
+ellipse(915, 504, 52, 9, (120,196,222), 0.8)
+curve([(839,548),(829,620),(859,678)], 9, (255,255,255), 0.5)       # glass shine
+speckles(915, 678, 72, 16, 26, [(240,214,160),(214,182,120)], 2, 4.5, 0.9)  # gravel
 
-# ---------- head: HUGE, proud and innocent ----------
-polygon([(176,326),(206,88),(372,198)], GREY)     # ears
-polygon([(592,326),(562,88),(396,198)], GREY)
-polygon([(196,306),(222,126),(348,210)], GREY_D, 0.55)
-polygon([(572,306),(546,126),(420,210)], GREY_D, 0.55)
-polygon([(212,300),(230,140),(340,212)], PINK)
-polygon([(556,300),(538,140),(428,212)], PINK)
-polygon([(228,282),(240,170),(318,218)], (250,190,190), 0.8)
-polygon([(540,282),(528,170),(450,218)], (250,190,190), 0.8)
-ellipse(384, 400, 272, 240, GREY)
-ellipse(296, 420, 170, 200, GREY_D, 0.16)          # shadow side
-ellipse(486, 372, 150, 185, GREY_L, 0.26)          # window-lit side
-ellipse(384, 300, 190, 110, GREY_L, 0.35)          # forehead light
-polygon([(130,438),(176,528),(120,548),(192,604),(282,566)], GREY)   # cheek fluff
-polygon([(638,438),(592,528),(648,548),(576,604),(486,566)], GREY)
-curve([(616,300),(652,420),(624,540)], 14, GREY_XL, 0.5)              # rim light
-for (sx,sl) in [(310,64),(384,86),(458,64)]:       # tabby forehead stripes
-    segment(sx, 176, sx, 176+sl, 17, GREY_D, 0.7)
-ellipse(384, 524, 148, 96, CREAM)                  # muzzle
-ellipse(310, 502, 84, 66, CREAM)
-ellipse(458, 502, 84, 66, CREAM)
-ellipse(384, 560, 90, 48, (255,252,242), 0.85)
-ellipse(232, 506, 46, 27, PINK, 0.42)              # blush
-ellipse(536, 506, 46, 27, PINK, 0.42)
-speckles(500, 548, 42, 26, 10, [SOIL_L, SOIL], 1.5, 3.5, 0.6)  # soil flecks, cheek
+# ---------- HUGE overturned pot, foreground left, mouth toward the cat ----------
+glow(215, 925, 250, (24,16,10), 0.5)
+polygon([(318,668),(96,724),(66,952),(318,998)], TERRA)              # tapered body
+polygon([(318,668),(96,724),(84,800),(318,762)], TERRA_L, 0.7)       # top light
+polygon([(66,952),(318,998),(318,908),(76,862)], TERRA_D, 0.7)       # underside
+curve([(300,706),(190,756),(92,800)], 20, TERRA_XL, 0.45)           # sheen
+for t in (0.34, 0.58, 0.8):                                          # thrown rings
+    tx = 318 + (96-318)*t; ty = 668 + (724-668)*t
+    bx = 318 + (66-318)*t; by = 998 + (952-998)*t
+    curve([(tx,ty),((tx+bx)/2-14,(ty+by)/2),(bx,by)], 11, TERRA_D, 0.5)
+    curve([(tx-11,ty+3),((tx+bx)/2-25,(ty+by)/2+3),(bx-11,by+3)], 5, TERRA_L, 0.4)
+curve([(150,790),(168,824),(156,856),(180,884)], 5, TERRA_D, 0.6)   # crack
+# rolled rim collar, fatter than the body behind it
+polygon([(312,656),(378,672),(372,1004),(306,1004)], TERRA)
+polygon([(312,656),(378,672),(376,748),(314,738)], TERRA_L, 0.85)
+polygon([(306,1004),(372,1004),(372,924),(308,918)], TERRA_D, 0.75)
+curve([(330,680),(320,830),(330,982)], 14, TERRA_XL, 0.5)
+# mouth: rim rings, then dark soil inside
+ellipse(352, 836, 58, 166, TERRA_D, 1.0, 0.04)
+ellipse(356, 836, 50, 156, TERRA_L, 1.0, 0.04)
+ellipse(358, 836, 42, 145, TERRA, 1.0, 0.04)
+ellipse(360, 836, 34, 132, SOIL_D, 1.0, 0.04)
+ellipse(352, 800, 22, 70, SOIL, 0.9, 0.04)
+speckles(358, 836, 26, 118, 40, [SOIL_L, SOIL_XL, (246,240,224)], 2, 5, 0.9)
+curve([(312,700),(300,836),(312,972)], 12, TERRA_XL, 0.55)
+# broken shard + saucer half-buried in the spill
+polygon([(468,884),(528,862),(538,898),(490,914)], TERRA)
+polygon([(468,884),(528,862),(532,878),(480,896)], TERRA_L, 0.8)
+ellipse(150, 990, 108, 26, TERRA_D)
+ellipse(150, 982, 100, 22, TERRA)
+ellipse(150, 980, 78, 16, TERRA_L, 0.8)
+ellipse(142, 980, 52, 11, SOIL, 0.9)
+speckles(142, 980, 44, 8, 18, [SOIL_L, SOIL_XL, (246,240,224)], 1.5, 4, 0.9)
 
-# eyes: enormous green, pleading straight at the viewer
-for ex in (276, 492):
-    ellipse(ex, 398, 76, 88, (255,255,255))
-    ellipse(ex, 404, 58, 70, (58,134,62))
-    ellipse(ex, 396, 52, 62, (96,172,84), 0.85)
-    ellipse(ex, 384, 42, 48, (140,206,110), 0.7)
-    ellipse(ex, 408, 28, 42, (16,14,12))           # pupil
-    circle(ex-21, 370, 18, (255,255,255))          # catchlights
-    circle(ex+19, 438, 8, (255,255,255), 0.9)
-    curve([(ex-74,374),(ex-42,322),(ex+4,310),(ex+52,326),(ex+76,372)], 11, DARK, 0.92)
-    curve([(ex-58,452),(ex-20,472),(ex+24,470),(ex+58,448)], 6, GREY_D, 0.45)
-# worried brows, raised toward the middle: pure pleading
-curve([(212,306),(252,282),(300,282),(330,300)], 9, GREY_D, 0.85)
-curve([(556,306),(516,282),(468,282),(438,300)], 9, GREY_D, 0.85)
+# plant sprawled out of the mouth across the floor
+curve([(368,880),(452,922),(548,938)], 12, LEAF_D)
+curve([(366,912),(436,958),(520,972)], 10, LEAF_D)
+curve([(372,796),(420,742),(462,716)], 9, LEAF_D)
+for (lx,ly,lr,sc) in [(470,900,-0.45,1.0),(548,924,-0.2,0.95),(448,952,-0.7,0.85),
+                       (528,964,-0.35,0.8),(424,820,-0.95,0.8),(486,700,-0.65,0.85),
+                       (436,688,0.7,0.75)]:
+    ellipse(lx,ly,50*sc,25*sc,LEAF,1.0,lr)
+    ellipse(lx,ly,36*sc,16*sc,LEAF_L,0.6,lr)
+    curve([(lx-44*sc*math.cos(lr),ly-44*sc*math.sin(lr)),
+           (lx+44*sc*math.cos(lr),ly+44*sc*math.sin(lr))], 4, LEAF_D, 0.7)
 
-polygon([(360,498),(408,498),(384,528)], (228,106,118))   # nose
-ellipse(384, 506, 15, 7, (246,152,160), 0.8)
-curve([(384,528),(384,544)], 6, DARK, 0.85)
-curve([(384,544),(358,560),(332,552)], 7, DARK, 0.9)      # small prim mouth
-curve([(384,544),(410,560),(436,552)], 7, DARK, 0.9)
-for (x1,y1,x2,y2) in [(280,506,104,468),(276,534,98,534),(282,560,124,598),
-                      (488,506,664,468),(492,534,670,534),(486,560,644,598)]:
-    curve([(x1,y1),((x1+x2)/2,(y1+y2)/2-6),(x2,y2)], 5, (255,252,244), 0.95)
-for (dx,dy) in [(300,516),(318,530),(468,516),(450,530)]:  # whisker dots
-    circle(dx, dy, 3, GREY_D, 0.5)
+# blank evidence cone (no number, no mark of any kind), big in the foreground
+glow(468, 936, 74, (24,16,10), 0.45)
+polygon([(424,934),(512,934),(468,812)], (250,196,52))
+polygon([(468,812),(512,934),(468,934)], (226,162,36), 0.8)
+polygon([(446,876),(490,876),(502,908),(434,908)], (252,248,238))
+rrect(468, 940, 112, 18, 6, (226,162,36))
+curve([(458,836),(448,892)], 8, (255,232,150), 0.7)
+# muddy trail over the rug: from the spill to the suspect's grounded toe
+pawprint(578, 978, 1.2, 1.25)
+pawprint(650, 954, 1.2, 1.45)
 
-# THE leaf, stuck on the head between the ears (with its little shadow)
-ellipse(420, 196, 66, 20, GREY_D, 0.35, -0.2)
-curve([(384,198),(392,158),(412,128)], 8, LEAF_D)
-ellipse(452, 122, 62, 32, LEAF, 1.0, -0.55)
-ellipse(452, 122, 47, 21, LEAF_L, 0.65, -0.55)
-curve([(402,150),(452,122),(500,96)], 5, LEAF_D, 0.8)
-ellipse(332, 146, 43, 23, LEAF, 1.0, 0.75)
-ellipse(332, 146, 31, 14, LEAF_L, 0.6, 0.75)
-curve([(356,128),(332,146),(308,164)], 4, LEAF_D, 0.7)
+# ---------- THE SUSPECT: caught mid-tiptoe, escaping right, head turned back ----------
+glow(650, 912, 260, (24,16,10), 0.5)                 # contact shadow
+# puffed tail, high and alarmed, S-curved behind the body with spiky fur
+curve([(796,548),(884,508),(922,408),(884,302)], 66, ORANGE)
+curve([(796,548),(884,508),(922,408),(884,302)], 36, ORANGE_L, 0.55)
+for (tx,ty,ta) in [(892,478,0.55),(920,410,0.1),(906,344,-0.45)]:
+    segment(tx-26*math.cos(ta), ty-26*math.sin(ta),
+            tx+26*math.cos(ta), ty+26*math.sin(ta), 16, ORANGE_D, 0.8)
+curve([(916,470),(940,408),(918,340)], 10, ORANGE_XL, 0.4)   # puffed fur edge light
+ellipse(882, 296, 31, 27, CREAM, 1.0, -0.5)
+ellipse(876, 288, 20, 16, (255,252,242), 0.8, -0.5)
+# far hind leg, trailing toe just touching the floor behind
+segment(664,692,598,836,80,ORANGE_D)
+ellipse(590, 866, 44, 28, ORANGE_D)
+ellipse(588, 882, 34, 14, SOIL, 0.9)
+speckles(586, 876, 32, 15, 16, [SOIL_D, SOIL_XL], 2, 4.5, 0.9)
+# body on a hard escape diagonal, shaded, warm rim from the lamp
+ellipse(640, 588, 205, 158, ORANGE, 1.0, -0.32)
+ellipse(700, 640, 150, 118, ORANGE_D, 0.35, -0.32)   # shadow underside
+ellipse(588, 512, 150, 104, ORANGE_L, 0.5, -0.32)    # lamp-lit back
+ellipse(612, 650, 112, 92, CREAM, 0.95, -0.32)       # belly
+ellipse(596, 628, 84, 66, (255,252,242), 0.7, -0.32)
+curve([(486,478),(566,428),(676,424)], 15, ORANGE_XL, 0.65)   # rim light
+for (sx,sy,rot) in [(560,462,0.9),(640,442,1.05),(718,470,1.2),(772,540,1.35)]:
+    segment(sx-30*math.cos(rot), sy-30*math.sin(rot),
+            sx+30*math.cos(rot), sy+30*math.sin(rot), 16, ORANGE_D, 0.75)
+speckles(640, 560, 170, 120, 60, [ORANGE_L, ORANGE_D], 1.5, 3.5, 0.3)  # fur grain
+# near hind leg: down on ONE muddy toe
+segment(706,696,692,852,96,ORANGE)
+segment(668,706,660,846,34,ORANGE_D,0.45)
+for (sx,sy) in [(700,758),(696,806)]:
+    segment(sx-34,sy,sx+34,sy+8,14,ORANGE_D,0.7)
+ellipse(688, 884, 48, 32, ORANGE)
+ellipse(688, 896, 42, 22, SOIL)                      # the guilty muddy toe
+ellipse(688, 890, 32, 16, SOIL_L, 0.8)
+speckles(688, 892, 40, 18, 22, [SOIL_D, SOIL_XL, (246,240,224)], 2, 5, 0.9)
+for tx in (662, 688, 714):
+    segment(tx, 862, tx, 884, 5, ORANGE_D, 0.7)
+# lifted hind leg, bent high, pink toe beans on show
+segment(772,664,856,742,102,ORANGE)
+segment(856,742,828,838,80,ORANGE)
+segment(800,700,872,766,36,ORANGE_L,0.5)
+segment(796,676,836,736,14,ORANGE_D,0.65)
+segment(838,762,806,822,13,ORANGE_D,0.6)
+ellipse(822, 866, 50, 40, CREAM)
+ellipse(822, 858, 38, 30, (255,252,242), 0.85)
+circle(822, 878, 15, PINK)                           # main pad
+for (bx,by) in [(792,848),(812,838),(834,838),(852,850)]:
+    circle(bx, by, 9, PINK)
+# motion arcs by the lifted paw: the tiptoe is still happening
+for (mx,my,mr) in [(896,838,34),(910,806,52)]:
+    pts = [(mx+mr*math.cos(a), my+mr*math.sin(a)) for a in
+           [x/10 for x in range(-8, 9, 2)]]
+    curve(pts, 7, (255,250,238), 0.55)
 
-# ---------- overturned terracotta pot, foreground right ----------
-# Resting on its side: wide rolled rim toward the cat, body tapering hard
-# to a narrow base with a drainage hole. A flowerpot, never a pipe.
-glow(800, 922, 240, (64,40,20), 0.5)               # contact shadow
-M = (662, 798); B = (932, 848)                     # mouth centre, base centre
-polygon([(684,682),(946,782),(920,916),(640,920)], TERRA)          # tapered body
-polygon([(684,682),(946,782),(938,824),(668,742)], TERRA_L, 0.75)  # top light
-polygon([(640,920),(920,916),(928,864),(656,852)], TERRA_D, 0.7)   # underside shade
-curve([(690,716),(812,778),(940,832)], 18, TERRA_XL, 0.5)          # sheen
-for t in (0.36, 0.6, 0.82):                        # thrown rings around the body
-    tx = 684 + (946-684)*t; ty = 682 + (782-682)*t
-    bx = 640 + (920-640)*t; by = 920 + (916-920)*t
-    curve([(tx,ty),((tx+bx)/2+12,(ty+by)/2),(bx,by)], 10, TERRA_D, 0.5)
-    curve([(tx+10,ty+3),((tx+bx)/2+22,(ty+by)/2+3),(bx+10,by+3)], 5, TERRA_L, 0.45)
-curve([(848,800),(866,832),(856,860),(878,886)], 5, TERRA_D, 0.65) # hairline crack
-# rolled rim collar: a fat band, wider than the body behind it
-polygon([(692,674),(756,692),(740,928),(646,930)], TERRA)
-polygon([(692,674),(756,692),(752,752),(680,742)], TERRA_L, 0.85)
-polygon([(646,930),(740,928),(742,872),(660,864)], TERRA_D, 0.75)
-curve([(702,692),(682,800),(692,910)], 13, TERRA_XL, 0.55)
-# mouth: rim rings, then dark soil with clumps and perlite inside
-ellipse(662, 798, 52, 128, TERRA_D, 1.0, 0.18)
-ellipse(658, 798, 45, 119, TERRA_L, 1.0, 0.18)
-ellipse(656, 798, 37, 108, TERRA, 1.0, 0.18)
-ellipse(654, 798, 30, 97, SOIL_D, 1.0, 0.18)
-ellipse(647, 772, 20, 50, SOIL, 0.9, 0.18)
-speckles(652, 798, 22, 82, 34, [SOIL_L, SOIL_XL, (246,240,224)], 2, 5, 0.9)
-curve([(622,714),(606,798),(620,884)], 12, TERRA_XL, 0.6)          # rim highlight
-# narrow base end with its drainage hole
-ellipse(932, 848, 29, 72, TERRA_D, 1.0, 0.18)
-ellipse(934, 848, 20, 59, TERRA, 1.0, 0.18)
-ellipse(936, 848, 10, 22, (96,44,26), 1.0, 0.18)                   # drainage hole
-curve([(918,794),(910,848),(918,902)], 8, TERRA_XL, 0.45)
-# the saucer, knocked flat in front-right, holding a little soil of its own
-ellipse(892, 956, 112, 28, TERRA_D)
-ellipse(892, 948, 104, 24, TERRA)
-ellipse(892, 946, 82, 18, TERRA_L, 0.8)
-ellipse(882, 946, 56, 12, SOIL, 0.9)
-speckles(882, 946, 48, 9, 20, [SOIL_L, SOIL_XL, (246,240,224)], 1.5, 4, 0.9)
-curve([(798,942),(892,924),(986,942)], 7, TERRA_XL, 0.55)
-# one broken shard by the spill
-polygon([(574,906),(626,888),(634,920),(590,932)], TERRA)
-polygon([(574,906),(626,888),(628,902),(584,918)], TERRA_L, 0.8)
-curve([(582,912),(606,902),(628,908)], 5, TERRA_D, 0.6)
+# head, turned back over the shoulder, ears flattened
+polygon([(408,306),(296,262),(386,206)], ORANGE)     # airplane ears
+polygon([(622,292),(724,240),(640,196)], ORANGE)
+polygon([(400,288),(342,266),(394,234)], PINK)
+polygon([(622,276),(678,252),(632,226)], PINK)
+ellipse(515, 362, 158, 140, ORANGE)
+ellipse(448, 384, 104, 112, ORANGE_D, 0.22)          # shadow side
+ellipse(576, 322, 104, 104, ORANGE_L, 0.4)           # lamp side
+ellipse(515, 272, 110, 62, ORANGE_L, 0.4)
+polygon([(372,404),(404,486),(356,500),(430,540),(478,500)], ORANGE)   # cheek fluff
+polygon([(658,404),(626,486),(674,500),(600,540),(552,500)], ORANGE)
+curve([(640,268),(672,362),(648,458)], 13, ORANGE_XL, 0.55)
+for (sx,sl) in [(452,52),(515,68),(578,52)]:         # forehead stripes
+    segment(sx, 238, sx, 238+sl, 16, ORANGE_D, 0.75)
+ellipse(515, 452, 96, 66, CREAM)                     # muzzle
+ellipse(462, 436, 56, 46, CREAM)
+ellipse(568, 436, 56, 46, CREAM)
+ellipse(408, 442, 34, 20, PINK, 0.4)                 # blush
+ellipse(622, 442, 34, 20, PINK, 0.4)
+speckles(592, 478, 34, 20, 10, [SOIL_L, SOIL], 1.5, 3.5, 0.65)  # soil on cheek
+# eyes: huge, pupils slammed sideways toward the pot - caught
+for ex in (452, 574):
+    ellipse(ex, 362, 46, 56, (255,255,255))
+    ellipse(ex-17, 366, 30, 42, (52,140,66))
+    ellipse(ex-17, 358, 24, 34, (96,186,92), 0.85)
+    ellipse(ex-19, 368, 13, 26, (16,14,12))
+    circle(ex-28, 342, 10, (255,255,255))
+    circle(ex-8, 392, 5, (255,255,255), 0.9)
+    curve([(ex-44,340),(ex-16,306),(ex+22,302),(ex+46,332)], 10, DARK, 0.92)
+# worried brows, high and inner ends raised highest: pure pleading
+curve([(412,290),(446,268),(486,258)], 8, ORANGE_D, 0.8)
+curve([(618,290),(584,268),(544,258)], 8, ORANGE_D, 0.8)
+polygon([(492,428),(538,428),(515,454)], (226,102,114))   # nose
+ellipse(515, 436, 14, 6, (246,152,160), 0.8)
+ellipse(515, 486, 17, 21, (120,44,44))               # small shocked O mouth
+ellipse(515, 496, 11, 10, (232,120,130))
+curve([(515,454),(515,466)], 6, DARK, 0.8)
+for (x1,y1,x2,y2) in [(448,440,330,424),(446,466,326,474),(452,490,348,522),
+                      (582,440,700,424),(584,466,704,474),(578,490,682,522)]:
+    curve([(x1,y1),((x1+x2)/2,(y1+y2)/2+8),(x2,y2)], 5, (255,252,244), 0.9)  # drooping whiskers
+# leaf + soil stuck on the head: the signature of the crime
+ellipse(578, 232, 52, 16, ORANGE_D, 0.35, -0.2)
+curve([(548,238),(560,204),(580,182)], 7, LEAF_D)
+ellipse(612, 168, 52, 27, LEAF, 1.0, -0.55)
+ellipse(612, 168, 39, 18, LEAF_L, 0.65, -0.55)
+curve([(570,192),(612,168),(652,146)], 5, LEAF_D, 0.8)
+speckles(540, 240, 44, 16, 14, [SOIL, SOIL_D, SOIL_L], 2, 4.5, 0.85)
+# one flying sweat drop of pure guilt
+polygon([(700,300),(722,348),(678,348)], (150,214,240))
+circle(700, 352, 23, (150,214,240))
+circle(692, 344, 7, (230,248,255))
 
-# ---------- the plant, sprawled right and down, clear of the paw ----------
-curve([(662,838),(736,896),(828,918)], 11, LEAF_D)
-curve([(658,862),(712,916),(786,944)], 9, LEAF_D)
-curve([(672,748),(700,684),(730,632)], 9, LEAF_D)   # one brave stem still reaching up
-for (lx,ly,lr,sc) in [(756,884,-0.5,0.95),(828,902,-0.25,0.9),(712,850,-0.95,0.8),
-                       (700,918,-0.75,0.8),(788,936,-0.35,0.75),(628,756,-1.15,0.65),
-                       (612,862,-1.3,0.6)]:
-    ellipse(lx,ly,46*sc,23*sc,LEAF,1.0,lr)
-    ellipse(lx,ly,33*sc,15*sc,LEAF_L,0.6,lr)
-    curve([(lx-40*sc*math.cos(lr),ly-40*sc*math.sin(lr)),
-           (lx+40*sc*math.cos(lr),ly+40*sc*math.sin(lr))], 4, LEAF_D, 0.7)
-ellipse(762, 618, 42, 22, LEAF, 1.0, -0.7)          # brave stem's two leaves
-ellipse(762, 618, 30, 14, LEAF_L, 0.6, -0.7)
-ellipse(706, 616, 36, 19, LEAF, 1.0, 0.8)
-ellipse(706, 616, 25, 12, LEAF_L, 0.6, 0.8)
+# ---------- the stolen plant, hugged to the chest, root ball and all ----------
+for (lx,ly,lr,sc) in [(532,530,-0.95,1.0),(606,500,-0.3,1.1),(692,522,0.6,0.95),
+                       (508,600,-1.3,0.85),(722,592,1.1,0.85),(566,562,-0.55,0.9),
+                       (662,568,0.3,0.9),(478,516,-1.25,0.8),(728,508,1.05,0.8)]:
+    ellipse(lx,ly,56*sc,28*sc,LEAF,1.0,lr)
+    ellipse(lx-6*sc,ly-6*sc,38*sc,17*sc,LEAF_L,0.55,lr)
+    curve([(lx-50*sc*math.cos(lr),ly-50*sc*math.sin(lr)),
+           (lx+50*sc*math.cos(lr),ly+50*sc*math.sin(lr))], 3.5, LEAF_D, 0.55)
+curve([(606,500),(614,566)], 8, LEAF_D, 0.8)
+curve([(532,530),(596,584)], 7, LEAF_D, 0.8)
+curve([(692,522),(642,584)], 7, LEAF_D, 0.8)
+ellipse(616, 618, 62, 50, SOIL_D)                    # root ball
+ellipse(616, 604, 50, 38, SOIL, 0.95)
+ellipse(600, 590, 32, 22, SOIL_L, 0.7)
+speckles(616, 612, 52, 40, 34, [SOIL_L, SOIL_XL, (246,240,224)], 2, 5, 0.9)
+for (rx,ry) in [(576,652),(604,664),(636,664),(660,650)]:   # dangling roots
+    curve([(rx,ry-16),(rx-4,ry+8),(rx+3,ry+26)], 5, SOIL_XL, 0.85)
+speckles(616, 700, 60, 26, 18, [SOIL, SOIL_D], 2, 4.5, 0.8)  # soil raining on belly
+# front paws clamped over the loot
+ellipse(540, 612, 44, 36, ORANGE, 1.0, 0.4)
+ellipse(694, 600, 44, 36, ORANGE, 1.0, -0.4)
+ellipse(532, 602, 30, 23, ORANGE_L, 0.6, 0.4)
+ellipse(702, 590, 30, 23, ORANGE_L, 0.6, -0.4)
+speckles(540, 618, 34, 26, 14, [SOIL, SOIL_D], 2, 4.5, 0.85)
+speckles(694, 606, 34, 26, 14, [SOIL, SOIL_D], 2, 4.5, 0.85)
+for (tx,ty) in [(516,596),(524,620),(716,584),(710,610)]:
+    segment(tx,ty,tx+16,ty+10,5,ORANGE_D,0.7)
 
-# foreground soil clumps fanning from the mouth toward the viewer,
-# lighter than the damp shadow so the spill reads as texture, not a blob
-for _ in range(42):
-    x = 672 + rng.gauss(0, 118); y = 934 + rng.gauss(0, 30)
-    r = rng.uniform(8, 24)
-    ellipse(x, y, r, r*0.55, rng.choice([SOIL_L, SOIL, SOIL_XL]), 0.96)
-    ellipse(x-r*0.25, y-r*0.22, r*0.55, r*0.3, SOIL_XL, 0.5)
-speckles(672, 936, 190, 44, 46, [(246,240,224), SOIL_XL], 1.5, 3.5, 0.9)
-# the trail: from the spill, straight to the suspect's muddy paw
-pawprint(606, 864, 0.95, -0.55, 0.85)
-pawprint(550, 900, 1.02, -0.95)
-pawprint(508, 938, 0.98, -1.3)
+# falling soil crumbs + two drifting leaves, mid-escape
+for (cx,cy,cr) in [(560,724,7),(648,742,6),(604,768,5),(700,706,5)]:
+    circle(cx, cy, cr, SOIL, 0.9)
+for (lx,ly,lr) in [(430,640,0.6)]:
+    ellipse(lx,ly,30,15,LEAF,0.95,lr)
+    ellipse(lx,ly,21,9,LEAF_L,0.55,lr)
+    curve([(lx-26*math.cos(lr),ly-26*math.sin(lr)),
+           (lx+26*math.cos(lr),ly+26*math.sin(lr))], 4, LEAF_D, 0.7)
 
-# fallen leaves on the wood, clear of the spill and the paw
-for (lx,ly,lr) in [(150,928,0.5),(982,896,-0.4)]:
-    ellipse(lx,ly,33,16,LEAF,0.95,lr)
-    ellipse(lx,ly,23,10,LEAF_L,0.55,lr)
-    curve([(lx-29*math.cos(lr),ly-29*math.sin(lr)),
-           (lx+29*math.cos(lr),ly+29*math.sin(lr))], 4, LEAF_D, 0.7)
-
-# ---------- vignette ----------
+# ---------- vignette + grain ----------
 for y in range(H):
     for x in range(0, W, 4):
         d = math.hypot(x-512, y-512) / 724
-        if d > 0.74:
-            a = min(0.18, (d-0.74)*0.5)
+        if d > 0.72:
+            a = min(0.26, (d-0.72)*0.65)
             for xx in range(x, min(W, x+4)):
-                blend(xx, y, (42,30,18), a)
+                blend(xx, y, (4,14,20), a)
+speckles(512, 512, 500, 500, 500, [(255,246,226),(10,30,40)], 1, 2, 0.10)
 
 def write_png(path):
     raw = b''.join(b'\x00' + bytes(buf[y*W*3:(y+1)*W*3]) for y in range(H))
